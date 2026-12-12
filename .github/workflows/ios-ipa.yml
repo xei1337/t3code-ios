@@ -1,0 +1,131 @@
+name: T3 Code iOS IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    name: Build Unsigned iOS IPA (Sideloadly)
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      APP_VARIANT: production
+      T3CODE_IOS_PERSONAL_TEAM: "1"
+      T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID: com.xei1337.t3code
+      MOBILE_VERSION_POLICY: appVersion
+      T3CODE_MOBILE_UPDATES_ENABLED: "0"
+      EXPO_NO_TELEMETRY: "1"
+      NODE_OPTIONS: --max-old-space-size=8192
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Select Xcode
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1 || true)
+          if [ -n "$XCODE_APP" ] && [ -d "$XCODE_APP/Contents/Developer" ]; then
+            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcrun --show-sdk-path --sdk iphoneos
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@250f29ce396baf5e8f24498e17c0dfdebabc26eb # v1.15.0
+        env:
+          VP_DOWNLOAD_TIMEOUT: "120"
+        with:
+          node-version-file: package.json
+          cache: true
+          run-install: false
+
+      - name: Install mobile dependencies
+        run: vp install --filter=@t3tools/mobile... --filter=@t3tools/scripts...
+
+      - name: Write Personal Team .env.local
+        run: |
+          cat <<'EOF' > .env.local
+          APP_VARIANT=production
+          T3CODE_IOS_PERSONAL_TEAM=1
+          T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID=com.xei1337.t3code
+          MOBILE_VERSION_POLICY=appVersion
+          T3CODE_MOBILE_UPDATES_ENABLED=0
+          EOF
+
+      - name: Expo prebuild and CocoaPods (iOS)
+        working-directory: apps/mobile
+        run: |
+          vp exec expo prebuild --clean --platform ios --no-install
+          printf 'export NODE_BINARY="%s"\n' "$(node -p "process.execPath")" > ios/.xcode.env.local
+          cd ios
+          if ! command -v pod >/dev/null 2>&1; then
+            brew install cocoapods
+          fi
+          pod install || pod install --repo-update
+
+      - name: Build Release .app (generic/platform=iOS)
+        working-directory: apps/mobile
+        run: |
+          set -o pipefail
+          WORKSPACE=$(find ios -maxdepth 1 -name '*.xcworkspace' | head -n 1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          echo "Building workspace=$WORKSPACE scheme=$SCHEME"
+          xcodebuild build \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/ios-build" \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | tail -n 120
+
+      - name: Dump Xcode errors on failure
+        if: failure()
+        run: |
+          grep -hE "(error|fatal error):|Command PhaseScriptExecution failed|Undefined symbol" "$RUNNER_TEMP/xcodebuild.log" | tail -n 100 || true
+
+      - name: Package ad-hoc signed T3Code.ipa for Sideloadly
+        run: |
+          APP_PATH=$(find "$RUNNER_TEMP/ios-build/Build/Products/Release-iphoneos" -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "::error::Release-iphoneos .app not found"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/Payload"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/Payload/"
+          APP_NAME=$(basename "$APP_PATH")
+          ENTITLEMENTS=$(find apps/mobile/ios -maxdepth 2 -name '*.entitlements' | head -n 1 || true)
+          if [ -d "$RUNNER_TEMP/Payload/$APP_NAME/Frameworks" ]; then
+            for fw in "$RUNNER_TEMP/Payload/$APP_NAME"/Frameworks/*; do
+              [ -e "$fw" ] && codesign -f -s - "$fw"
+            done
+          fi
+          if [ -d "$RUNNER_TEMP/Payload/$APP_NAME/PlugIns" ]; then
+            for ext in "$RUNNER_TEMP/Payload/$APP_NAME"/PlugIns/*.appex; do
+              [ -d "$ext" ] && codesign -f -s - "$ext"
+            done
+          fi
+          if [ -n "$ENTITLEMENTS" ] && [ -f "$ENTITLEMENTS" ]; then
+            codesign -f -s - --entitlements "$ENTITLEMENTS" "$RUNNER_TEMP/Payload/$APP_NAME"
+          else
+            codesign -f -s - "$RUNNER_TEMP/Payload/$APP_NAME"
+          fi
+          codesign -dv --entitlements :- "$RUNNER_TEMP/Payload/$APP_NAME" || true
+          (cd "$RUNNER_TEMP" && zip -qry "$GITHUB_WORKSPACE/T3Code.ipa" Payload)
+          ls -lh "$GITHUB_WORKSPACE/T3Code.ipa"
+
+      - name: Upload T3Code-ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: T3Code-ipa
+          path: T3Code.ipa
+          retention-days: 14
