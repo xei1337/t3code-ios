@@ -29,7 +29,8 @@ jobs:
 
       - name: Select Xcode
         run: |
-          XCODE_APP=$(ls -d /Applications/Xcode*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1 || true)
+          ls -d /Applications/Xcode*.app || true
+          XCODE_APP=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -n 1 || true)
           if [ -n "$XCODE_APP" ] && [ -d "$XCODE_APP/Contents/Developer" ]; then
             sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           fi
@@ -47,6 +48,39 @@ jobs:
 
       - name: Install mobile dependencies
         run: vp install --filter=@t3tools/mobile... --filter=@t3tools/scripts...
+
+      - name: Patch expo-modules-jsi Swift concurrency for Xcode 26.3
+        run: |
+          node -e '
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const pnpmDir = path.join(process.cwd(), "node_modules/.pnpm");
+          const dirs = fs.readdirSync(pnpmDir).filter((d) => d.startsWith("expo-modules-jsi@"));
+          if (dirs.length === 0) throw new Error("expo-modules-jsi package not found");
+          for (const d of dirs) {
+            const appleDir = path.join(pnpmDir, d, "node_modules/expo-modules-jsi/apple");
+            const pkgPath = path.join(appleDir, "Package.swift");
+            if (fs.existsSync(pkgPath)) {
+              const pkg = fs.readFileSync(pkgPath, "utf8").replace("swiftLanguageModes: [.v6]", "swiftLanguageModes: [.v5]");
+              fs.writeFileSync(pkgPath, pkg, "utf8");
+              console.log("Patched Package.swift:", pkgPath);
+            }
+            const jsObjPath = path.join(appleDir, "Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift");
+            if (fs.existsSync(jsObjPath)) {
+              let src = fs.readFileSync(jsObjPath, "utf8");
+              src = src.replace(
+                "nonisolated(unsafe) let slot = buffer.baseAddress!",
+                "let slot = buffer.baseAddress!\n    let slotAddress = Int(bitPattern: slot)"
+              );
+              src = src.replace(
+                "try encode(JavaScriptValue.Slot(slot), runtime)",
+                "let slotPtr = UnsafeMutablePointer<facebook.jsi.Value>(bitPattern: slotAddress)!\n        try encode(JavaScriptValue.Slot(slotPtr), runtime)"
+              );
+              fs.writeFileSync(jsObjPath, src, "utf8");
+              console.log("Patched JavaScriptObject.swift:", jsObjPath);
+            }
+          }
+          '
 
       - name: Write Personal Team .env.local
         run: |
@@ -83,6 +117,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/ios-build" \
             COMPILER_INDEX_STORE_ENABLE=NO \
+            SWIFT_STRICT_CONCURRENCY=minimal \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -91,7 +126,10 @@ jobs:
       - name: Dump Xcode errors on failure
         if: failure()
         run: |
+          echo "=== Grep Errors ==="
           grep -hE "(error|fatal error):|Command PhaseScriptExecution failed|Undefined symbol" "$RUNNER_TEMP/xcodebuild.log" | tail -n 100 || true
+          echo "=== Tail 200 lines ==="
+          tail -n 200 "$RUNNER_TEMP/xcodebuild.log" || true
 
       - name: Package ad-hoc signed T3Code.ipa for Sideloadly
         run: |
