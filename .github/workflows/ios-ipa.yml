@@ -58,14 +58,11 @@ jobs:
           const dirs = fs.readdirSync(pnpmDir).filter((d) => d.startsWith("expo-modules-jsi@"));
           if (dirs.length === 0) throw new Error("expo-modules-jsi package not found");
           for (const d of dirs) {
-            const appleDir = path.join(pnpmDir, d, "node_modules/expo-modules-jsi/apple");
-            const pkgPath = path.join(appleDir, "Package.swift");
-            if (fs.existsSync(pkgPath)) {
-              const pkg = fs.readFileSync(pkgPath, "utf8").replace("swiftLanguageModes: [.v6]", "swiftLanguageModes: [.v5]");
-              fs.writeFileSync(pkgPath, pkg, "utf8");
-              console.log("Patched Package.swift:", pkgPath);
-            }
-            const jsObjPath = path.join(appleDir, "Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift");
+            const jsObjPath = path.join(
+              pnpmDir,
+              d,
+              "node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift"
+            );
             if (fs.existsSync(jsObjPath)) {
               let src = fs.readFileSync(jsObjPath, "utf8");
               src = src.replace(
@@ -117,7 +114,6 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/ios-build" \
             COMPILER_INDEX_STORE_ENABLE=NO \
-            SWIFT_STRICT_CONCURRENCY=minimal \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
