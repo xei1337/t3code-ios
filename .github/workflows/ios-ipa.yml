@@ -108,6 +108,8 @@ jobs:
         run: |
           vp exec expo prebuild --clean --platform ios --no-install
           printf 'export NODE_BINARY="%s"\n' "$(node -p "process.execPath")" > ios/.xcode.env.local
+          gem install xcodeproj --no-document || sudo gem install xcodeproj --no-document
+          ruby watch/add-watch-target.rb ios watch com.xei1337.t3code
           cd ios
           if ! command -v pod >/dev/null 2>&1; then
             brew install cocoapods
@@ -160,6 +162,11 @@ jobs:
           if [ -d "$RUNNER_TEMP/Payload/$APP_NAME/PlugIns" ]; then
             for ext in "$RUNNER_TEMP/Payload/$APP_NAME"/PlugIns/*.appex; do
               [ -d "$ext" ] && codesign -f -s - "$ext"
+            done
+          fi
+          if [ -d "$RUNNER_TEMP/Payload/$APP_NAME/Watch" ]; then
+            for w in "$RUNNER_TEMP/Payload/$APP_NAME"/Watch/*.app; do
+              [ -d "$w" ] && codesign -f -s - "$w"
             done
           fi
           if [ -n "$ENTITLEMENTS" ] && [ -f "$ENTITLEMENTS" ]; then
