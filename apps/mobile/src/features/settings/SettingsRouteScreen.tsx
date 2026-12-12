@@ -140,6 +140,12 @@ function ConfiguredSettingsRouteScreen() {
           label: gt`Notifications`,
           target: "SettingsNotifications",
         },
+        {
+          id: "SettingsAssistant",
+          icon: "person.crop.circle",
+          label: "Asistanım",
+          onPress: () => navigation.navigate("SettingsAssistant"),
+        },
       ]}
     />
   );
@@ -147,6 +153,7 @@ function ConfiguredSettingsRouteScreen() {
 
 function LocalSettingsRouteScreen() {
   const gt = useGT();
+  const navigation = useNavigation();
   const { savedConnectionsById } = useSavedRemoteConnections();
   return (
     <SettingsList
@@ -157,6 +164,12 @@ function LocalSettingsRouteScreen() {
           icon: "bell.badge",
           label: gt`Notifications`,
           target: "SettingsNotifications",
+        },
+        {
+          id: "SettingsAssistant",
+          icon: "person.crop.circle",
+          label: "Asistanım",
+          onPress: () => navigation.navigate("SettingsAssistant"),
         },
       ]}
     />
