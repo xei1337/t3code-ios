@@ -49,12 +49,26 @@ jobs:
       - name: Install mobile dependencies
         run: vp install --filter=@t3tools/mobile... --filter=@t3tools/scripts...
 
-      - name: Patch expo-modules-jsi Swift concurrency for Xcode 26.3
+      - name: Patch expo-modules-jsi and expo-observe Swift concurrency for Xcode 26.3
         run: |
           node -e '
           const fs = require("node:fs");
           const path = require("node:path");
           const pnpmDir = path.join(process.cwd(), "node_modules/.pnpm");
+          const observeDirs = fs.readdirSync(pnpmDir).filter((d) => d.startsWith("expo-observe@"));
+          if (observeDirs.length === 0) throw new Error("expo-observe package not found");
+          for (const d of observeDirs) {
+            const observePath = path.join(pnpmDir, d, "node_modules/expo-observe/ios/ObserveModule.swift");
+            let src = fs.readFileSync(observePath, "utf8");
+            const before = "self.emit(event: \"configure\", payload: [\"integrations\": self.lastIntegrations])";
+            if (!src.includes(before)) throw new Error("ObserveModule.swift emit line not found");
+            src = src.replace(
+              before,
+              "nonisolated(unsafe) let payload: [String: [String: Any]] = [\"integrations\": self.lastIntegrations]\n      self.emit(event: \"configure\", payload: payload)"
+            );
+            fs.writeFileSync(observePath, src, "utf8");
+            console.log("Patched ObserveModule.swift:", observePath);
+          }
           const dirs = fs.readdirSync(pnpmDir).filter((d) => d.startsWith("expo-modules-jsi@"));
           if (dirs.length === 0) throw new Error("expo-modules-jsi package not found");
           for (const d of dirs) {
