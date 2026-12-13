@@ -50,6 +50,8 @@ import {
 } from "./features/settings/appearance/AppearancePreferencesProvider";
 import { RootStack, rootPathnameFromState, workspaceLocationFromState } from "./Stack";
 import { I18nProvider } from "./i18n/I18nProvider";
+import { AppNotifications } from "./features/personal-os/AppNotifications";
+import { WatchVoiceBridge } from "./features/personal-os/WatchVoiceBridge";
 import { DEFAULT_LOCALE } from "./i18n/locales";
 import { appAtomRegistry } from "./state/atom-registry";
 import { environmentCatalog } from "./connection/catalog";
@@ -336,6 +338,8 @@ function AppContent() {
       <QuickActionsLanguage />
       <SubscriptionUsageCoordinator />
       <ConnectDeviceApprovalCoordinator />
+      <WatchVoiceBridge />
+      <AppNotifications />
       <GestureHandlerRootView
         className="flex-1"
         onTouchStartCapture={perfProbe?.touchStart}

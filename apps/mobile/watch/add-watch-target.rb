@@ -19,11 +19,13 @@ name = 'T3CodeWatch'
 dest = File.join(ios_dir, name)
 FileUtils.mkdir_p(dest)
 FileUtils.cp(File.join(watch_src, 'T3WatchApp.swift'), dest)
+FileUtils.cp_r(File.join(watch_src, 'Assets.xcassets'), dest)
 
 watch = project.new_target(:application, name, :watchos, '10.0')
 group = project.main_group.new_group(name, name)
 ref = group.new_file('T3WatchApp.swift')
 watch.add_file_references([ref])
+watch.add_resources([group.new_file('Assets.xcassets')])
 
 app_cfg = app.build_configurations.first.build_settings
 watch.build_configurations.each do |cfg|
@@ -42,6 +44,8 @@ watch.build_configurations.each do |cfg|
   s['CURRENT_PROJECT_VERSION'] = app_cfg['CURRENT_PROJECT_VERSION'] || '1'
   s['CODE_SIGN_STYLE'] = 'Automatic'
   s['SKIP_INSTALL'] = 'YES'
+  s['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'AppIcon'
+  s['INFOPLIST_KEY_NSMicrophoneUsageDescription'] = 'Sesini kaydedip asistana sormak için.'
   s['ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS'] = 'NO'
 end
 

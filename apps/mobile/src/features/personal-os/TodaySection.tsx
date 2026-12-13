@@ -5,6 +5,7 @@ import { NativeSwitch } from "../../components/ui/NativeSwitch";
 import {
   type Call,
   type HealthData,
+  healthOverviewPath,
   type NewsData,
   SHIFT_LABELS,
   type ShiftData,
@@ -22,7 +23,7 @@ export function Card(props: { readonly title: string; readonly children: React.R
 
 export function TodaySection({ call }: { readonly call: Call }) {
   const shift = useData<ShiftData>(call, "shift").data;
-  const health = useData<HealthData>(call, "health/overview").data;
+  const health = useData<HealthData>(call, healthOverviewPath()).data;
   const news = useData<NewsData>(call, "news").data;
   const approvals = useData<{ enabled: boolean }>(call, "approvals/notify");
   const briefing = useData<{ hour: number | null }>(call, "briefing");

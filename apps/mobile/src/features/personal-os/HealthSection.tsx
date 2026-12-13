@@ -5,7 +5,8 @@ import { View } from "react-native";
 
 import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
-import { type Call, type HealthData, localToday, useData } from "./personalOs";
+import { HealthWatch } from "./HealthWatch";
+import { type Call, type HealthData, healthOverviewPath, localToday, useData } from "./personalOs";
 import { Card } from "./TodaySection";
 
 // A phone photo is many megabytes; the model needs far less.
@@ -39,7 +40,7 @@ async function takePhoto(): Promise<string | null> {
 }
 
 export function HealthSection({ call }: { readonly call: Call }) {
-  const health = useData<HealthData>(call, "health/overview");
+  const health = useData<HealthData>(call, healthOverviewPath());
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   const [kcal, setKcal] = useState("");
   const [busy, setBusy] = useState(false);
@@ -89,6 +90,13 @@ export function HealthSection({ call }: { readonly call: Call }) {
 
   return (
     <>
+      {health.data ? (
+        <HealthWatch data={health.data} />
+      ) : (
+        <Text className="text-sm text-foreground-muted">
+          {health.failed ? "Bilgisayardan veri alınamadı." : "Yükleniyor…"}
+        </Text>
+      )}
       <Card title="Yemek fotoğrafı">
         {estimate ? (
           <>

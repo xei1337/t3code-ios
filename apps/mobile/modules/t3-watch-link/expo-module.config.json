@@ -1,0 +1,7 @@
+{
+  "platforms": ["apple"],
+  "apple": {
+    "modules": ["T3WatchLinkModule"],
+    "appDelegateSubscribers": ["T3WatchLinkAppDelegateSubscriber"]
+  }
+}

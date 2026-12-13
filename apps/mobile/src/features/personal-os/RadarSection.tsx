@@ -4,9 +4,11 @@ import { Linking, Pressable, View } from "react-native";
 import { AppText as Text } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
 import { type Call, useData } from "./personalOs";
+import { RadarSkill } from "./RadarSkill";
 import { Card } from "./TodaySection";
 
 interface RadarData {
+  readonly skills: ReadonlyArray<{ readonly folder: string; readonly source: string }>;
   readonly repos: ReadonlyArray<{
     readonly name: string;
     readonly description: string;
@@ -32,6 +34,16 @@ export function RadarSection({ call }: { readonly call: Call }) {
 
   return (
     <Card title="AI Radar">
+      {radar.data?.skills.map((skill) => (
+        <View key={skill.folder} className="flex-row items-center justify-between gap-2">
+          <Text className="flex-1 text-sm">Kurulu skill: {skill.folder}</Text>
+          <Button
+            size="compact"
+            label="Kaldır"
+            onPress={() => void act(skill.source, "skill/remove", { folder: skill.folder })}
+          />
+        </View>
+      ))}
       {radar.failed ? <Text className="text-sm">Radar verisi alınamadı.</Text> : null}
       {radar.data?.repos.slice(0, 20).map((repo) => (
         <View key={repo.name} className="gap-2 py-2">
@@ -68,6 +80,7 @@ export function RadarSection({ call }: { readonly call: Call }) {
               onPress={() => void act(repo.name, "analyze", { name: repo.name })}
             />
           </View>
+          <RadarSkill call={call} name={repo.name} onInstalled={radar.reload} />
         </View>
       ))}
       {radar.data?.repos.length === 0 ? (

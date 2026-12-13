@@ -279,6 +279,7 @@ const config: ExpoConfig = {
         locale === "zh" ? "zh-Hans" : locale,
       ),
       CFBundleAllowMixedLocalizations: true,
+      NSSpeechRecognitionUsageDescription: "Saatte söylediklerini yazıya çevirmek için.",
       UISupportedInterfaceOrientations: [
         "UIInterfaceOrientationPortrait",
         "UIInterfaceOrientationLandscapeLeft",

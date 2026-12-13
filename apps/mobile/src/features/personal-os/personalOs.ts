@@ -38,11 +38,30 @@ export interface NewsData {
   }>;
 }
 
+export interface HealthDay {
+  readonly day: string;
+  readonly steps: number | null;
+  readonly activeKcal: number | null;
+  readonly exerciseMin: number | null;
+  readonly standHours: number | null;
+  readonly distanceM: number | null;
+  readonly sleepHours: number | null;
+  readonly restingHeartRate: number | null;
+  readonly hrvMs: number | null;
+}
+
 export interface HealthData {
-  readonly days: ReadonlyArray<{
-    readonly steps?: number | null;
-    readonly sleepHours?: number | null;
+  readonly days: ReadonlyArray<HealthDay>;
+  readonly lastSampleAtMs: number | null;
+  readonly workouts: ReadonlyArray<{
+    readonly startMs: number;
+    readonly activityType: string;
+    readonly durationSeconds: number;
+    readonly kcal: number | null;
+    readonly distanceM: number | null;
+    readonly avgHeartRate: number | null;
   }>;
+  readonly body: ReadonlyArray<{ readonly type: string; readonly value: number }>;
   readonly nutrition: {
     readonly waterMl: number;
     readonly meals: ReadonlyArray<{
@@ -113,3 +132,7 @@ export function useData<T>(call: Call, path: string) {
 
 /** The phone's calendar day, not UTC's. */
 export const localToday = () => new Date().toLocaleDateString("sv-SE");
+
+/** Without the offset the computer would cut the days at UTC midnight. */
+export const healthOverviewPath = () =>
+  `health/overview?utcOffsetMinutes=${-new Date().getTimezoneOffset()}`;

@@ -13,6 +13,7 @@ import {
 } from "../../state/use-remote-environment-registry";
 import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { AcademySection } from "./AcademySection";
+import { AgentsSection } from "./AgentsSection";
 import { HealthSection } from "./HealthSection";
 import { NewsSection } from "./NewsSection";
 import { RadarSection } from "./RadarSection";
@@ -27,6 +28,7 @@ const SECTIONS = [
   ["Radar", RadarSection],
   ["Sağlık", HealthSection],
   ["Akademi", AcademySection],
+  ["Ajanlar", AgentsSection],
 ] as const;
 
 export function AssistantRouteScreen() {
@@ -75,7 +77,11 @@ export function AssistantRouteScreen() {
         </View>
         {Option.isSome(prepared) ? (
           // A different computer starts from empty rather than showing the last one's data.
-          <Section key={environmentId} call={callWith(prepared.value)} />
+          <Section
+            key={environmentId}
+            call={callWith(prepared.value)}
+            environmentId={prepared.value.environmentId}
+          />
         ) : (
           <Text className="text-sm text-foreground-muted">
             Bilgisayarına bağlanılamıyor. T3 Code Türkçe açık ve Tailscale bağlı olmalı.
