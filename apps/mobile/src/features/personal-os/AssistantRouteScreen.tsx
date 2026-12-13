@@ -15,6 +15,8 @@ import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { AcademySection } from "./AcademySection";
 import { AgentsSection } from "./AgentsSection";
 import { HealthSection } from "./HealthSection";
+import { IncomeSection } from "./IncomeSection";
+import { JobsSection } from "./JobsSection";
 import { NewsSection } from "./NewsSection";
 import { RadarSection } from "./RadarSection";
 import { callWith } from "./personalOs";
@@ -27,6 +29,8 @@ const SECTIONS = [
   ["Haber", NewsSection],
   ["Radar", RadarSection],
   ["Sağlık", HealthSection],
+  ["İş", JobsSection],
+  ["Gelir", IncomeSection],
   ["Akademi", AcademySection],
   ["Ajanlar", AgentsSection],
 ] as const;

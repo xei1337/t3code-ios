@@ -24,9 +24,14 @@ interface Estimate {
 }
 
 /** Null when the person backed out or the camera was refused. */
-async function takePhoto(): Promise<string | null> {
-  if (!(await ImagePicker.requestCameraPermissionsAsync()).granted) return null;
-  const result = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 1 });
+async function takePhoto(source: "camera" | "library"): Promise<string | null> {
+  if (source === "camera" && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
+    return null;
+  }
+  const options = { mediaTypes: ["images" as const], quality: 1 };
+  const result = await (source === "camera"
+    ? ImagePicker.launchCameraAsync(options)
+    : ImagePicker.launchImageLibraryAsync(options));
   const asset = result.assets?.[0];
   if (result.canceled || !asset) return null;
   const size =
@@ -46,9 +51,9 @@ export function HealthSection({ call }: { readonly call: Call }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
-  const scan = async () => {
+  const scan = async (source: "camera" | "library") => {
     setMessage("");
-    const dataBase64 = await takePhoto().catch(() => null);
+    const dataBase64 = await takePhoto(source).catch(() => null);
     if (dataBase64 === null) return setMessage("Fotoğraf alınamadı.");
     setBusy(true);
     const result = await call<{ estimate: Estimate }>("health/meal/photo", { dataBase64 });
@@ -120,7 +125,15 @@ export function HealthSection({ call }: { readonly call: Call }) {
             <Button label="Vazgeç" onPress={() => setEstimate(null)} />
           </>
         ) : (
-          <Button tone="primary" label="Fotoğraf çek" loading={busy} onPress={() => void scan()} />
+          <>
+            <Button
+              tone="primary"
+              label="Fotoğraf çek"
+              loading={busy}
+              onPress={() => void scan("camera")}
+            />
+            <Button label="Galeriden seç" disabled={busy} onPress={() => void scan("library")} />
+          </>
         )}
         {message ? <Text className="text-sm text-foreground-muted">{message}</Text> : null}
       </Card>
