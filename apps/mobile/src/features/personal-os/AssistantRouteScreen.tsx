@@ -29,7 +29,7 @@ const SECTIONS = [
   ["Haber", NewsSection],
   ["Radar", RadarSection],
   ["Sağlık", HealthSection],
-  ["İş", JobsSection],
+  ["Kariyer", JobsSection],
   ["Gelir", IncomeSection],
   ["Akademi", AcademySection],
   ["Ajanlar", AgentsSection],

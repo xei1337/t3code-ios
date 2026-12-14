@@ -3,7 +3,10 @@ import { View } from "react-native";
 
 import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
+import { AcademyDiscover } from "./AcademyDiscover";
+import { AcademyTutor } from "./AcademyTutor";
 import { type Call, useData } from "./personalOs";
+import { Segments } from "./Segments";
 import { Card } from "./TodaySection";
 
 interface Question {
@@ -109,6 +112,8 @@ function Flashcard({
 
 export function AcademySection({ call }: { readonly call: Call }) {
   const academy = useData<AcademyData>(call, "academy");
+  const [view, setView] = useState("study");
+  const [talking, setTalking] = useState(false);
   const [chosen, setChosen] = useState("");
   const [topic, setTopic] = useState("");
   const [busy, setBusy] = useState(false);
@@ -138,7 +143,16 @@ export function AcademySection({ call }: { readonly call: Call }) {
 
   return (
     <>
-      {academy.data ? (
+      <Segments
+        value={view}
+        onChange={setView}
+        options={[
+          ["study", "Çalışma"],
+          ["discover", "Keşfet"],
+        ]}
+      />
+      {view === "discover" ? <AcademyDiscover call={call} /> : null}
+      {view === "study" && academy.data ? (
         <Card title="Kartlar">
           <Text className="text-sm font-semibold">
             Bugün {academy.data.progress.done} / {academy.data.progress.goal} ·{" "}
@@ -147,50 +161,61 @@ export function AcademySection({ call }: { readonly call: Call }) {
           <Flashcard call={call} cards={academy.data.cards} reload={academy.reload} />
         </Card>
       ) : null}
-      <Card title="Çalış">
-        {exams.length === 0 ? (
-          <Text className="text-sm text-foreground-muted">
-            Sınavını bilgisayardaki Akademi sekmesinden seç.
-          </Text>
-        ) : (
-          <>
-            <View className="flex-row flex-wrap gap-2">
-              {exams.map((entry) => (
-                <Button
-                  key={entry.code}
-                  size="compact"
-                  tone={entry.code === exam ? "primary" : "secondary"}
-                  label={entry.code}
-                  onPress={() => setChosen(entry.code)}
-                />
-              ))}
-            </View>
-            <TextInput accessibilityLabel="Konu" value={topic} onChangeText={setTopic} />
-            <Button
-              tone="primary"
-              label="Konuyu anlat"
-              loading={busy}
-              disabled={!ready}
-              onPress={() => void ask("lesson")}
-            />
-            <Button
-              label="5 soru sor"
-              loading={busy}
-              disabled={!ready}
-              onPress={() => void ask("quiz")}
-            />
-            {text ? <Text className="text-sm">{text}</Text> : null}
-          </>
-        )}
-      </Card>
-      {quiz.length > 0 ? (
+      {view === "study" ? (
+        <Card title="Çalış">
+          {exams.length === 0 ? (
+            <Text className="text-sm text-foreground-muted">
+              Sınavını bilgisayardaki Akademi sekmesinden seç.
+            </Text>
+          ) : (
+            <>
+              <View className="flex-row flex-wrap gap-2">
+                {exams.map((entry) => (
+                  <Button
+                    key={entry.code}
+                    size="compact"
+                    tone={entry.code === exam ? "primary" : "secondary"}
+                    label={entry.code}
+                    onPress={() => setChosen(entry.code)}
+                  />
+                ))}
+              </View>
+              <TextInput accessibilityLabel="Konu" value={topic} onChangeText={setTopic} />
+              <Button
+                tone="primary"
+                label="Konuyu anlat"
+                loading={busy}
+                disabled={!ready}
+                onPress={() => void ask("lesson")}
+              />
+              <Button
+                label="5 soru sor"
+                loading={busy}
+                disabled={!ready}
+                onPress={() => void ask("quiz")}
+              />
+              <Button label="Öğretmenle konuş" disabled={!ready} onPress={() => setTalking(true)} />
+              {text ? <Text className="text-sm">{text}</Text> : null}
+            </>
+          )}
+        </Card>
+      ) : null}
+      {view === "study" && talking && ready ? (
+        <AcademyTutor
+          key={`${exam} ${topic.trim()}`}
+          call={call}
+          exam={exam}
+          topic={topic.trim()}
+        />
+      ) : null}
+      {view === "study" && quiz.length > 0 ? (
         <Card title="Test">
           {quiz.map((question) => (
             <QuestionCard key={question.id} call={call} question={question} />
           ))}
         </Card>
       ) : null}
-      {academy.data && academy.data.due.length > 0 ? (
+      {view === "study" && academy.data && academy.data.due.length > 0 ? (
         <Card title="Tekrar zamanı gelenler">
           {academy.data.due.map((question) => (
             <QuestionCard key={question.id} call={call} question={question} />
